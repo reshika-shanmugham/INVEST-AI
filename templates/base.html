@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Stock Investment App{% endblock %}</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    
+    {% block extra_css %}{% endblock %}
+<script src="https://sites.super.myninja.ai/_assets/ninja-daytona-script.js"></script>
+<!-- ADD THESE 2 LINES BEFORE </head> tag in your existing base.html -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+
+</head>
+<body>
+    <!-- Animated Background -->
+    <div class="animated-background">
+        <div class="gradient-blob blob-1"></div>
+        <div class="gradient-blob blob-2"></div>
+        <div class="gradient-blob blob-3"></div>
+        <div class="gradient-blob blob-4"></div>
+    </div>
+
+    <!-- Navigation -->
+    <!-- In base.html nav section, replace: -->
+<!-- Navigation (Lines 30-50) -->
+<nav class="navbar navbar-expand-lg navbar-dark glass-effect fixed-top">
+    <div class="container">
+        <a class="navbar-brand" href="{% url 'stocks:home' %}">
+            <i class="fas fa-chart-line me-2"></i>
+            <span class="brand-text">InvestAI</span>
+        </a>
+        
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'stocks:home' %}">
+                        <i class="fas fa-home me-1"></i> Home
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'stocks:stock_list' %}">
+                        <i class="fas fa-list me-1"></i> Stocks
+                    </a>
+                </li>
+                {% if user.is_authenticated %}
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'stocks:watchlist' %}">
+                        <i class="fas fa-star me-1"></i> Watchlist
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'stocks:portfolio' %}">
+                        <i class="fas fa-briefcase me-1"></i> Portfolio
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+            
+            <form class="d-flex me-3" action="{% url 'stocks:stock_list' %}" method="get">
+                <div class="input-group">
+                    <input type="text" class="form-control" placeholder="Search stocks..." name="search">
+                    <button class="btn btn-primary" type="submit">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+            </form>
+            
+            
+            <!-- FIXED AUTH BUTTONS -->
+            <!-- ✅ FIXED AUTH BUTTONS -->
+    <div class="auth-buttons">
+    {% if user.is_authenticated %}
+        <span class="text-white me-2">
+            <i class="fas fa-user me-1"></i>{{ user.username }}
+            <span class="badge bg-success">{{ user.portfolios.count }}</span>
+        </span>
+        <!-- 🔥 YOUR NEW WORKING LOGOUT -->
+        <form method="post" action="{% url 'stocks:logout' %}" class="d-inline">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline-light btn-sm border-0 bg-transparent p-2">
+                <i class="fas fa-sign-out-alt me-1"></i>Logout
+            </button>
+        </form>
+    {% else %}
+        <a href="/accounts/login/" class="btn btn-outline-light btn-sm me-2">Login</a>
+        <a href="/signup/" class="btn btn-primary btn-sm">Sign Up</a>
+    {% endif %}
+</div>
+
+
+        </div>
+    </div>
+</nav>
+
+
+    <!-- Main Content -->
+    <div class="main-content">
+        {% block content %}{% endblock %}
+    </div>
+
+    <!-- AI Assistant Chat Widget -->
+    <div class="ai-assistant-widget" id="aiAssistant">
+        <div class="ai-toggle-button" onclick="toggleAIChat()">
+            <i class="fas fa-robot"></i>
+            <span>AI Assistant</span>
+        </div>
+        
+        <div class="ai-chat-container" id="aiChatContainer">
+            <div class="ai-chat-header">
+                <h5><i class="fas fa-robot me-2"></i>AI Investment Assistant</h5>
+                <button class="close-btn" onclick="toggleAIChat()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="ai-chat-messages" id="aiChatMessages">
+                <div class="message ai-message">
+                    <div class="message-content">
+                        <p>👋 Hello! I'm your AI investment assistant. I can help you with:</p>
+                        <ul>
+                            <li>📊 Stock analysis and predictions</li>
+                            <li>💡 Investment recommendations</li>
+                            <li>📈 Market trends and insights</li>
+                        </ul>
+                        <p>What would you like to know?</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="ai-chat-input">
+                <div class="input-group">
+                    <input type="text" class="form-control" id="aiInput" placeholder="Ask me anything...">
+                    <button class="btn btn-primary" onclick="sendAIMessage()">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-4">
+                    <h5>InvestAI</h5>
+                    <p>Your AI-powered investment platform for smart stock trading decisions.</p>
+                </div>
+                <div class="col-md-4">
+                    <h5>Quick Links</h5>
+                    <ul class="list-unstyled">
+                        <li><a href="{% url 'stocks:home' %}">Home</a></li>
+                        <li><a href="{% url 'stocks:stock_list' %}">Stock Market</a></li>
+                        <li><a href="#">About Us</a></li>
+                        <li><a href="#">Contact</a></li>
+                    </ul>
+                </div>
+                <div class="col-md-4">
+                    <h5>Features</h5>
+                    <ul class="list-unstyled">
+                        <li><i class="fas fa-chart-line me-2"></i>Real-time Data</li>
+                        <li><i class="fas fa-brain me-2"></i>AI Predictions</li>
+                        <li><i class="fas fa-shield-alt me-2"></i>Portfolio Tracking</li>
+                        <li><i class="fas fa-bell me-2"></i>Smart Alerts</li>
+                    </ul>
+                </div>
+            </div>
+            <hr>
+            <div class="row">
+                <div class="col-md-12 text-center">
+                    <p>&copy; 2024 InvestAI. All rights reserved.</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    {% load static %}
+    <script src="{% static 'js/main.js' %}"></script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Stock Market{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <h2>Stock Market <small class="text-muted">({{ stocks.count }} stocks)</small></h2>
+    
+    <!-- Filters -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <select class="form-select" id="sectorFilter" onchange="filterStocks()">
+                <option value="">All Sectors</option>
+                {% for sector in sectors %}
+                <option value="{{ sector.sector }}" {% if selected_sector == sector.sector %}selected{% endif %}>
+                    {{ sector.sector }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-6">
+            <input type="text" class="form-control" id="searchInput" placeholder="Search stocks..." 
+                   value="{{ query }}" onkeyup="filterStocks()">
+        </div>
+    </div>
+
+    <!-- Stocks Grid -->
+    <div class="row" id="stocksContainer">
+        {% for stock in stocks %}
+        <div class="col-md-6 col-lg-4 mb-4 stock-card" 
+             data-symbol="{{ stock.symbol }}" data-sector="{{ stock.sector }}">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div>
+                            <h5 class="card-title mb-1">{{ stock.symbol }}</h5>
+                            <p class="card-text text-muted mb-0">{{ stock.name }}</p>
+                        </div>
+                        <!-- ⭐ WATCHLIST BUTTON -->
+                        <form method="post" action="{% url 'stocks:toggle_watchlist' %}" class="d-inline watchlist-form">
+                            {% csrf_token %}
+                            <input type="hidden" name="symbol" value="{{ stock.symbol }}">
+                            <button type="submit" class="btn btn-star btn-outline-warning" 
+                                    data-symbol="{{ stock.symbol }}" style="font-size: 1.2rem;">
+                                ⭐
+                            </button>
+                        </form>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <div class="fw-bold fs-4 mb-1">${{ stock.price|floatformat:2 }}</div>
+                        <small class="text-success fw-bold">+2.3%</small>
+                    </div>
+                    
+                    <a href="{% url 'stocks:stock_detail' stock.symbol %}" class="btn btn-primary w-100">
+                        View Details
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="alert alert-info text-center">
+                No stocks found. <a href="{% url 'stocks:stock_list' %}">Refresh</a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // ⭐ Watchlist Toggle
+    document.querySelectorAll('.watchlist-form').forEach(form => {
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const button = this.querySelector('.btn-star');
+            
+            // Visual feedback
+            button.disabled = true;
+            button.innerHTML = '⏳';
+            
+            fetch(this.action, {
+                method: 'POST',
+                body: new FormData(this),
+                headers: {'X-Requested-With': 'XMLHttpRequest'}
+            })
+            .then(response => response.json())
+            .then(data => {
+                button.disabled = false;
+                button.innerHTML = '⭐';
+                
+                if (data.in_watchlist) {
+                    button.classList.remove('btn-outline-warning');
+                    button.classList.add('btn-warning');
+                } else {
+                    button.classList.remove('btn-warning');
+                    button.classList.add('btn-outline-warning');
+                }
+            })
+            .catch(error => {
+                button.disabled = false;
+                button.innerHTML = '⭐';
+                console.error('Watchlist error:', error);
+            });
+        });
+    });
+
+    // Filter function
+    window.filterStocks = function() {
+        const sector = document.getElementById('sectorFilter').value;
+        const query = document.getElementById('searchInput').value.toLowerCase();
+        
+        document.querySelectorAll('.stock-card').forEach(card => {
+            const cardSector = card.dataset.sector;
+            const cardSymbol = card.dataset.symbol.toLowerCase();
+            const cardName = card.querySelector('.card-text')?.textContent.toLowerCase() || '';
+            
+            const matchesSector = !sector || cardSector === sector;
+            const matchesSearch = !query || 
+                cardSymbol.includes(query) || 
+                cardName.includes(query);
+            
+            card.style.display = (matchesSector && matchesSearch) ? '' : 'none';
+        });
+    }
+});
+</script>
+{% endblock %}

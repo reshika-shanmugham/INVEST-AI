@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+
+{% block title %}My Portfolio - Stock Investment App{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="mb-3">
+                <i class="fas fa-briefcase me-2"></i>My Portfolio
+            </h1>
+            <p class="text-muted">Track your investments and monitor portfolio performance.</p>
+        </div>
+    </div>
+
+    <!-- Portfolio Summary -->
+    <div class="row mb-4">
+        <div class="col-md-4 mb-3">
+            <div class="card portfolio-summary-card">
+                <div class="card-body text-center">
+                    <small class="text-muted">Total Investment</small>
+                    <h2 class="mb-0">${{ total_investment|floatformat:2 }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card portfolio-summary-card">
+                <div class="card-body text-center">
+                    <small class="text-muted">Current Value</small>
+                    <h2 class="mb-0">${{ total_value|floatformat:2 }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card portfolio-summary-card">
+                <div class="card-body text-center">
+                    <small class="text-muted">Total Profit/Loss</small>
+                    <h2 class="mb-0 {% if total_profit_loss >= 0 %}text-success{% else %}text-danger{% endif %}">
+                        {% if total_profit_loss >= 0 %}+{% endif %}${{ total_profit_loss|floatformat:2 }}
+                    </h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if portfolio_items %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-list me-2"></i>Holdings</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Stock</th>
+                                    <th>Quantity</th>
+                                    <th>Avg Buy Price</th>
+                                    <th>Total Investment</th>
+                                    <th>Current Value</th>
+                                    <th>Profit/Loss</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in portfolio_items %}
+                                <tr>
+                                    <td>
+                                        <a href="{% url 'stocks:stock_detail' item.stock.symbol %}" 
+                                           class="text-decoration-none fw-bold">
+                                            {{ item.stock.symbol }}
+                                        </a>
+                                        <br>
+                                        <small class="text-muted">{{ item.stock.name }}</small>
+                                    </td>
+                                    <td>{{ item.quantity }}</td>
+                                    <td>${{ item.average_buy_price|floatformat:2 }}</td>
+                                    <td>${{ item.total_investment|floatformat:2 }}</td>
+                                    <td>
+                                        {% if item.current_value %}
+                                            ${{ item.current_value|floatformat:2 }}
+                                        {% else %}
+                                            N/A
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if item.profit_loss is not None %}
+                                            {% if item.profit_loss >= 0 %}
+                                                <span class="text-success">
+                                                    +${{ item.profit_loss|floatformat:2 }}
+                                                    ({{ item.profit_loss_percent|floatformat:2 }}%)
+                                                </span>
+                                            {% else %}
+                                                <span class="text-danger">
+                                                    ${{ item.profit_loss|floatformat:2 }}
+                                                    ({{ item.profit_loss_percent|floatformat:2 }}%)
+                                                </span>
+                                            {% endif %}
+                                        {% else %}
+                                            N/A
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <a href="{% url 'stocks:stock_detail' item.stock.symbol %}" 
+                                           class="btn btn-sm btn-outline-light">
+                                            <i class="fas fa-chart-line"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body text-center py-5">
+                    <i class="fas fa-briefcase fa-3x text-muted mb-3"></i>
+                    <h4>Your portfolio is empty</h4>
+                    <p class="text-muted mb-4">Start investing by adding stocks to your portfolio.</p>
+                    <a href="{% url 'stocks:stock_list' %}" class="btn btn-primary">
+                        <i class="fas fa-plus me-2"></i>Add Investments
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+<script src="https://sites.super.myninja.ai/_assets/ninja-daytona-script.js"></script>

@@ -1,0 +1,125 @@
+{% extends 'base.html' %}
+
+{% block title %}My Watchlist - Stock Investment App{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="mb-3">
+                <i class="fas fa-star me-2"></i>My Watchlist
+            </h1>
+            <p class="text-muted">Track your favorite stocks and monitor their performance.</p>
+        </div>
+    </div>
+
+    {% if watchlist_items %}
+    <div class="row">
+        {% for item in watchlist_items %}
+        <div class="col-md-4 col-sm-6 mb-4" data-stock-symbol="{{ item.stock.symbol }}">
+            <div class="card watchlist-card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <h5 class="stock-symbol mb-1">{{ item.stock.symbol }}</h5>
+                            <small class="text-muted">{{ item.stock.name|truncatewords:6 }}</small>
+                        </div>
+                        <!-- ✅ FIXED: Proper FORM + CSRF -->
+                        <form method="post" action="{% url 'stocks:watchlist_remove' %}" class="d-inline remove-form">
+                            {% csrf_token %}
+                            <input type="hidden" name="symbol" value="{{ item.stock.symbol }}">
+                            <button type="submit" class="btn btn-sm btn-outline-danger remove-btn">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </form>
+                    </div>
+                    
+                    <div class="stock-price-large mb-2">
+                        {% if item.stock.prices.exists %}
+                            <span class="fs-4 fw-bold">${{ item.stock.prices.first.price|floatformat:2 }}</span>
+                        {% else %}
+                            <span class="fs-4 fw-bold">${{ item.stock.price|default:"N/A"|floatformat:2 }}</span>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="stock-change mb-3">
+                        <span class="badge bg-success">
+                            <i class="fas fa-arrow-up"></i> +2.3%
+                        </span>
+                    </div>
+                    
+                    {% if item.notes %}
+                    <div class="mb-3">
+                        <small class="text-muted">Notes:</small>
+                        <p class="small mb-0">{{ item.notes }}</p>
+                    </div>
+                    {% endif %}
+                    
+                    <a href="{% url 'stocks:stock_detail' item.stock.symbol %}" class="btn btn-primary w-100">
+                        <i class="fas fa-chart-area me-2"></i>View Details
+                    </a>
+                </div>
+                <div class="card-footer text-muted small">
+                    Added: {{ item.added_at|date:"M d, Y H:i" }}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body text-center py-5">
+                    <i class="fas fa-star fa-3x text-muted mb-3"></i>
+                    <h4>Your watchlist is empty</h4>
+                    <p class="text-muted mb-4">Start adding stocks to your watchlist to track their performance.</p>
+                    <a href="{% url 'stocks:stock_list' %}" class="btn btn-primary">
+                        <i class="fas fa-plus me-2"></i>Add Stocks
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- ✅ FIXED: Working JavaScript -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Remove from watchlist (🗑️ button)
+    document.querySelectorAll('.remove-form').forEach(form => {
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const card = this.closest('.col-md-4');
+            const button = this.querySelector('.remove-btn');
+            
+            button.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            button.disabled = true;
+            
+            fetch(this.action, {
+                method: 'POST',
+                body: new FormData(this),
+                headers: {'X-Requested-With': 'XMLHttpRequest'}
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    card.style.opacity = '0.3';
+                    setTimeout(() => card.remove(), 300);
+                } else {
+                    alert('Error removing stock');
+                    button.innerHTML = '<i class="fas fa-times"></i>';
+                    button.disabled = false;
+                }
+            })
+            .catch(() => {
+                alert('Network error');
+                button.innerHTML = '<i class="fas fa-times"></i>';
+                button.disabled = false;
+            });
+        });
+    });
+});
+</script>
+{% endblock %}

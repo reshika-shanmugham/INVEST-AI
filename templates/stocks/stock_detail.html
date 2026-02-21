@@ -1,0 +1,494 @@
+{% extends 'base.html' %}
+
+{% load static %}
+
+{% block title %}{{ stock.symbol }} - Stock Detail{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Stock Header -->
+    <div class="card stock-header mb-4">
+        <div class="card-body">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <div class="d-flex align-items-center mb-2">
+                        {% if stock.logo_url %}
+                        <img src="{{ stock.logo_url }}" alt="{{ stock.symbol }}" 
+                             class="rounded-circle me-3" 
+                             style="width: 60px; height: 60px;">
+                        {% endif %}
+                        <div>
+                            <h1 class="mb-0">{{ stock.name }}</h1>
+                            <p class="text-muted mb-0">{{ stock.symbol }} • {{ stock.exchange }}</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6 text-end">
+                    {% if is_in_watchlist %}
+                    <button class="btn btn-warning me-2" data-watchlist-button="{{ stock.symbol }}" 
+                            onclick="removeFromWatchlist('{{ stock.symbol }}')">
+                        <i class="fas fa-star"></i> Remove from Watchlist
+                    </button>
+                    {% else %}
+                    <button class="btn btn-outline-light me-2" data-watchlist-button="{{ stock.symbol }}" 
+                            onclick="addToWatchlist('{{ stock.symbol }}')">
+                        <i class="far fa-star"></i> Add to Watchlist
+                    </button>
+                    {% endif %}
+                    
+                    <!-- Buy Stock Button -->
+                    {% if user.is_authenticated %}
+                    <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#buyStockModal">
+                        <i class="fas fa-shopping-cart me-1"></i>Buy {{ stock.symbol }}
+                    </button>
+                    {% else %}
+                    <a href="{% url 'login' %}" class="btn btn-success">
+                        <i class="fas fa-shopping-cart me-1"></i>Login to Buy
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Price Information -->
+    {% if latest_price %}
+    <div class="row mb-4">
+        <div class="col-md-3 col-6 mb-3">
+            <div class="card price-card">
+                <div class="card-body text-center">
+                    <small class="text-muted">Current Price</small>
+                    <h2 class="mb-0" data-stock-price="{{ latest_price.price }}">
+                        ${{ latest_price.price|floatformat:2 }}
+                    </h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <div class="card price-card">
+                <div class="card-body text-center">
+                    <small class="text-muted">Change</small>
+                    <h3 class="mb-0 {% if latest_price.change >= 0 %}text-success{% else %}text-danger{% endif %}">
+                        {% if latest_price.change >= 0 %}+{% endif %}${{ latest_price.change|floatformat:2 }}
+                    </h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <div class="card price-card">
+                <div class="card-body text-center">
+                    <small class="text-muted">Change %</small>
+                    <h3 class="mb-0 {% if latest_price.change_percent >= 0 %}text-success{% else %}text-danger{% endif %}">
+                        {% if latest_price.change_percent >= 0 %}+{% endif %}{{ latest_price.change_percent|floatformat:2 }}%
+                    </h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <div class="card price-card">
+                <div class="card-body text-center">
+                    <small class="text-muted">Volume</small>
+                    <h4 class="mb-0">{{ latest_price.volume|default:"N/A" }}</h4>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Chart Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-chart-line me-2"></i>Price Chart</h5>
+                    <div class="btn-group">
+                        <button class="btn btn-sm btn-outline-light" onclick="updateChart('1D')">1D</button>
+                        <button class="btn btn-sm btn-outline-light" onclick="updateChart('1W')">1W</button>
+                        <button class="btn btn-sm btn-primary" onclick="updateChart('1M')">1M</button>
+                        <button class="btn btn-sm btn-outline-light" onclick="updateChart('3M')">3M</button>
+                        <button class="btn btn-sm btn-outline-light" onclick="updateChart('1Y')">1Y</button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <canvas id="stockChart" height="400"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Buy Stock Modal -->
+<!-- Buy Stock Modal - FULLY STYLED -->
+{% if user.is_authenticated %}
+<div class="modal fade" id="buyStockModal" tabindex="-1" aria-labelledby="buyStockModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-dark border-0 shadow-lg" style="border-radius: 15px;">
+            <div class="modal-header border-0 pb-0" style="background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);">
+                <div class="d-flex align-items-center">
+                    <div class="bg-success bg-opacity-20 p-2 rounded-circle me-3">
+                        <i class="fas fa-shopping-cart text-success fs-4"></i>
+                    </div>
+                    <div>
+                        <h5 class="modal-title mb-0 text-white fw-bold" id="buyStockModalLabel">
+                            Buy {{ stock.symbol }}
+                        </h5>
+                        <small class="text-white-50">{{ stock.name }}</small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            
+            <form method="POST" action="">
+                {% csrf_token %}
+                <div class="modal-body p-4 pt-0">
+                    <input type="hidden" name="symbol" value="{{ stock.symbol }}">
+                    <input type="hidden" name="current_price" id="currentPriceHidden" value="{% if latest_price %}{{ latest_price.price }}{% endif %}">
+                    
+                    <!-- Stock Info Card -->
+                    <div class="card bg-dark border-0 mb-4 shadow-sm">
+                        <div class="card-body p-3">
+                            <div class="row align-items-center">
+                                <div class="col-8">
+                                    <h6 class="text-white mb-1">{{ stock.symbol }}</h6>
+                                    <small class="text-muted">{{ stock.name|truncatewords:3 }}</small>
+                                </div>
+                                <div class="col-4 text-end">
+                                    <span class="badge bg-success fs-6 fw-bold px-3 py-2">
+                                        {% if latest_price %}
+                                            ${{ latest_price.price|floatformat:2 }}
+                                        {% else %}
+                                            Loading...
+                                        {% endif %}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quantity Input -->
+                    <div class="mb-4">
+                        <label class="form-label fw-bold text-white mb-2">
+                            <i class="fas fa-hashtag me-2 text-info"></i>Quantity
+                            <span class="badge bg-dark text-light ms-2" id="totalCostDisplay">$0.00</span>
+                        </label>
+                        <div class="input-group input-group-lg">
+                            <span class="input-group-text bg-dark border-light text-white">
+                                <i class="fas fa-layer-group"></i>
+                            </span>
+                            <input type="number" class="form-control bg-dark border-light text-white fw-bold fs-5" 
+                                   id="quantity" name="quantity" min="1" max="10000" required 
+                                   style="font-size: 1.25rem; padding: 12px;"
+                                   onchange="calculateTotal()" onkeyup="calculateTotal()">
+                            <span class="input-group-text bg-dark border-light text-white">
+                                Shares
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Total Cost Card -->
+                    <div class="card bg-gradient shadow-sm border-0 mb-4" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%)!important;">
+                        <div class="card-body p-3 text-center">
+                            <h5 class="text-white mb-1 fw-bold">
+                                <i class="fas fa-dollar-sign me-2"></i>Total Cost
+                            </h5>
+                            <h2 class="text-white mb-0 fw-bold" id="totalCostDisplayLarge">$0.00</h2>
+                            <input type="hidden" id="totalCost" name="total_cost" value="0">
+                        </div>
+                    </div>
+
+                    <!-- Order Type -->
+                    <div class="mb-4">
+                        <label class="form-label fw-bold text-white mb-2">
+                            <i class="fas fa-exchange-alt me-2 text-warning"></i>Order Type
+                        </label>
+                        <select class="form-select form-select-lg bg-dark border-light text-white" id="orderType" name="order_type">
+                            <option value="market" selected>Market Order (Instant)</option>
+                            <option value="limit">Limit Order</option>
+                        </select>
+                    </div>
+
+                    {% if messages %}
+                    {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show rounded-3 mb-0" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                    {% endfor %}
+                    {% endif %}
+                </div>
+                
+                <div class="modal-footer border-0 p-4 bg-dark">
+                    <button type="button" class="btn btn-outline-light px-4 py-2" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-2"></i>Cancel
+                    </button>
+                    <button type="submit" class="btn btn-success btn-lg px-5 py-2 shadow-lg" id="buyButton">
+                        <i class="fas fa-shopping-cart me-2"></i>
+                        <span id="buyButtonText">Place Buy Order</span>
+                        <span class="spinner-border spinner-border-sm ms-2 d-none" id="buySpinner" role="status"></span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+
+
+    <!-- Stock Information -->
+    <div class="row mb-4">
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>About {{ stock.symbol }}</h5>
+                </div>
+                <div class="card-body">
+                    <p>{{ stock.description|default:"No description available." }}</p>
+                    
+                    <table class="table table-borderless">
+                        <tr>
+                            <td><strong>Exchange:</strong></td>
+                            <td>{{ stock.exchange }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Sector:</strong></td>
+                            <td>{{ stock.sector|default:"N/A" }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Industry:</strong></td>
+                            <td>{{ stock.industry|default:"N/A" }}</td>
+                        </tr>
+                        {% if stock.market_cap %}
+                        <tr>
+                            <td><strong>Market Cap:</strong></td>
+                            <td>${{ stock.market_cap|floatformat:0 }}</td>
+                        </tr>
+                        {% endif %}
+                        {% if stock.website %}
+                        <tr>
+                            <td><strong>Website:</strong></td>
+                            <td><a href="{{ stock.website }}" target="_blank" class="text-decoration-none">
+                                <i class="fas fa-external-link-alt me-1"></i>Visit
+                            </a></td>
+                        </tr>
+                        {% endif %}
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-brain me-2"></i>AI Predictions</h5>
+                </div>
+                <div class="card-body">
+                    <div id="aiPredictions">
+                        <div class="text-center py-4">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                            <p class="mt-2">Loading AI predictions...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Related Stocks -->
+    {% if related_stocks %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-link me-2"></i>Related Stocks</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        {% for related_stock in related_stocks %}
+                        <div class="col-md-4 col-sm-6 mb-3">
+                            <div class="card related-stock-card">
+                                <div class="card-body">
+                                    <h6 class="stock-symbol">{{ related_stock.symbol }}</h6>
+                                    <small class="text-muted">{{ related_stock.name|truncatewords:5 }}</small>
+                                    <a href="{% url 'stocks:stock_detail' related_stock.symbol %}" 
+                                       class="btn btn-sm btn-outline-light mt-2 w-100">
+                                        View
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+let stockChart;
+let currentPeriod = '1M';
+let currentPrice = {% if latest_price %}{{ latest_price.price }}{% else %}0{% endif %};
+
+// Load chart data
+function loadChartData(period) {
+    fetch(`/stock/{{ stock.symbol }}/chart/?period=${period}`)
+        .then(response => response.json())
+        .then(data => {
+            if (stockChart) {
+                stockChart.destroy();
+            }
+            
+            const ctx = document.getElementById('stockChart').getContext('2d');
+            stockChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.dates,
+                    datasets: [{
+                        label: 'Price',
+                        data: data.prices,
+                        borderColor: 'rgb(59, 130, 246)',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 0,
+                        pointHoverRadius: 6,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(30, 64, 175, 0.9)',
+                            titleColor: 'white',
+                            bodyColor: 'white',
+                            callbacks: {
+                                label: function(context) {
+                                    return '$' + context.parsed.y.toFixed(2);
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            ticks: {
+                                color: 'rgba(255, 255, 255, 0.7)'
+                            }
+                        },
+                        y: {
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            ticks: {
+                                color: 'rgba(255, 255, 255, 0.7)',
+                                callback: function(value) {
+                                    return '$' + value.toFixed(2);
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        })
+        .catch(error => console.error('Error loading chart:', error));
+}
+
+function updateChart(period) {
+    currentPeriod = period;
+    
+    // Update button styles
+    document.querySelectorAll('.btn-group .btn').forEach(btn => {
+        btn.classList.remove('btn-primary');
+        btn.classList.add('btn-outline-light');
+    });
+    
+    event.target.classList.remove('btn-outline-light');
+    event.target.classList.add('btn-primary');
+    
+    loadChartData(period);
+}
+
+// Calculate total cost for buy order
+function calculateTotal() {
+    const quantity = parseInt(document.getElementById('quantity').value) || 0;
+    const price = parseFloat(document.getElementById('currentPrice').value) || currentPrice;
+    const total = quantity * price;
+    
+    document.getElementById('totalCost').value = total.toFixed(2);
+    document.getElementById('totalCostDisplay').textContent = `($${total.toFixed(2)})`;
+}
+
+// Load AI predictions
+function loadAIPredictions() {
+    fetch(`/api/stocks/{{ stock.symbol }}/predictions/`)
+        .then(response => response.json())
+        .then(data => {
+            const container = document.getElementById('aiPredictions');
+            
+            if (data.lstm_predictions && data.lstm_predictions.length > 0) {
+                let html = `
+                    <div class="alert alert-info">
+                        <strong>Model Consensus:</strong> 
+                        <span class="${data.consensus.trend === 'BULLISH' ? 'text-success' : data.consensus.trend === 'BEARISH' ? 'text-danger' : 'text-warning'}">
+                            ${data.consensus.trend}
+                        </span>
+                        (${data.consensus.confidence}% confidence)
+                    </div>
+                    <div class="mb-3">
+                        <h6>LSTM Predictions (7 days):</h6>
+                        <ul class="list-unstyled">
+                `;
+                
+                data.lstm_predictions.slice(0, 5).forEach(pred => {
+                    const date = new Date(pred.date).toLocaleDateString();
+                    html += `
+                        <li class="d-flex justify-content-between">
+                            <span>${date}</span>
+                            <strong>$${pred.predicted_price.toFixed(2)}</strong>
+                        </li>
+                    `;
+                });
+                
+                html += `</ul></div>`;
+                container.innerHTML = html;
+            } else {
+                container.innerHTML = `
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        No predictions available yet. Historical data is being processed.
+                    </div>
+                `;
+            }
+        })
+        .catch(error => {
+            console.error('Error loading predictions:', error);
+            document.getElementById('aiPredictions').innerHTML = `
+                <div class="alert alert-danger">
+                    <i class="fas fa-times-circle me-2"></i>
+                    Failed to load predictions. Please try again later.
+                </div>
+            `;
+        });
+}
+
+// Initialize
+document.addEventListener('DOMContentLoaded', function() {
+    loadChartData(currentPeriod);
+    loadAIPredictions();
+    calculateTotal(); // Initialize total cost calculation
+});
+</script>
+{% endblock %}

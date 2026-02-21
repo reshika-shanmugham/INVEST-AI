@@ -1,0 +1,371 @@
+{% extends 'base.html' %}
+
+{% block title %}Home - Stock Investment App{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Hero Section -->
+    <section class="hero-section mb-5">
+        <div class="row align-items-center">
+            <div class="col-lg-6">
+                <h1 class="display-4 fw-bold mb-3">
+                    <span class="gradient-text">AI-Powered</span><br>
+                    Stock Investment Platform
+                </h1>
+                <p class="lead mb-4">
+                    Make smarter investment decisions with advanced machine learning predictions, 
+                    real-time market data, and personalized AI recommendations.
+                </p>
+                <div class="d-flex gap-3">
+                    <a href="{% url 'stocks:stock_list' %}" class="btn btn-primary btn-lg">
+                        <i class="fas fa-chart-line me-2"></i>Start Investing
+                    </a>
+                    <a href="#" class="btn btn-outline-light btn-lg">
+                        <i class="fas fa-play-circle me-2"></i>Watch Demo
+                    </a>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="hero-image text-center">
+                    <div class="floating-chart">
+                        <canvas id="heroChart" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Market Summary Cards -->
+    <section class="market-summary mb-5">
+        <h2 class="mb-4"><i class="fas fa-chart-bar me-2"></i>Market Overview</h2>
+        <div class="row">
+            <div class="col-md-3 col-6 mb-4">
+                <div class="card market-card h-100">
+                    <div class="card-body text-center">
+                        <i class="fas fa-arrow-trend-up fa-2x text-success mb-2"></i>
+                        <h6 class="card-subtitle mb-2">Top Gainers</h6>
+                        <h4 class="card-title">+2.45%</h4>
+                        <small class="text-muted">Today</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-6 mb-4">
+                <div class="card market-card h-100">
+                    <div class="card-body text-center">
+                        <i class="fas fa-arrow-trend-down fa-2x text-danger mb-2"></i>
+                        <h6 class="card-subtitle mb-2">Top Losers</h6>
+                        <h4 class="card-title">-1.82%</h4>
+                        <small class="text-muted">Today</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-6 mb-4">
+                <div class="card market-card h-100">
+                    <div class="card-body text-center">
+                        <i class="fas fa-chart-line fa-2x text-info mb-2"></i>
+                        <h6 class="card-subtitle mb-2">S&P 500</h6>
+                        <h4 class="card-title">4,123.45</h4>
+                        <small class="text-success">+0.67%</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-6 mb-4">
+                <div class="card market-card h-100">
+                    <div class="card-body text-center">
+                        <i class="fas fa-globe fa-2x text-warning mb-2"></i>
+                        <h6 class="card-subtitle mb-2">Market Cap</h6>
+                        <h4 class="card-title">$42.1T</h4>
+                        <small class="text-muted">Total</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Popular Stocks -->
+    <section class="popular-stocks mb-5">
+        <h2 class="mb-4"><i class="fas fa-fire me-2"></i>Trending Stocks</h2>
+        <div class="row">
+            {% if market_summary.stocks %}
+                {% for stock in market_summary.stocks %}
+                <div class="col-md-3 col-6 mb-4">
+                    <div class="card stock-card h-100">
+                        <div class="card-body">
+                            <h6 class="stock-symbol">{{ stock.symbol }}</h6>
+                            <div class="stock-price" data-stock-price="{{ stock.price }}">
+                                ${{ stock.price|floatformat:2 }}
+                            </div>
+                            <div class="stock-change" data-change-percent="{{ stock.change_percent }}">
+                                {% if stock.change >= 0 %}
+                                    <span class="price-positive" data-change-text>
+                                        ↑ {{ stock.change_percent|floatformat:2 }}%
+                                    </span>
+                                {% else %}
+                                    <span class="price-negative" data-change-text>
+                                        ↓ {{ stock.change_percent|floatformat:2 }}%
+                                    </span>
+                                {% endif %}
+                            </div>
+                            <a href="{% url 'stocks:stock_detail' stock.symbol %}" 
+                               class="btn btn-sm btn-outline-light mt-2 w-100">
+                                View Details
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <!-- Fallback placeholder stocks -->
+                <div class="col-md-3 col-6 mb-4">
+                    <div class="card stock-card h-100">
+                        <div class="card-body">
+                            <h6 class="stock-symbol">AAPL</h6>
+                            <div class="stock-price" data-stock-price="178.35">
+                                $178.35
+                            </div>
+                            <div class="stock-change" data-change-percent="2.45">
+                                <span class="price-positive" data-change-text>↑ 2.45%</span>
+                            </div>
+                            <a href="{% url 'stocks:stock_detail' 'AAPL' %}" 
+                               class="btn btn-sm btn-outline-light mt-2 w-100">
+                                View Details
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6 mb-4">
+                    <div class="card stock-card h-100">
+                        <div class="card-body">
+                            <h6 class="stock-symbol">MSFT</h6>
+                            <div class="stock-price" data-stock-price="378.91">
+                                $378.91
+                            </div>
+                            <div class="stock-change" data-change-percent="1.82">
+                                <span class="price-positive" data-change-text>↑ 1.82%</span>
+                            </div>
+                            <a href="{% url 'stocks:stock_detail' 'MSFT' %}" 
+                               class="btn btn-sm btn-outline-light mt-2 w-100">
+                                View Details
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6 mb-4">
+                    <div class="card stock-card h-100">
+                        <div class="card-body">
+                            <h6 class="stock-symbol">GOOGL</h6>
+                            <div class="stock-price" data-stock-price="141.80">
+                                $141.80
+                            </div>
+                            <div class="stock-change" data-change-percent="-0.85">
+                                <span class="price-negative" data-change-text>↓ 0.85%</span>
+                            </div>
+                            <a href="{% url 'stocks:stock_detail' 'GOOGL' %}" 
+                               class="btn btn-sm btn-outline-light mt-2 w-100">
+                                View Details
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6 mb-4">
+                    <div class="card stock-card h-100">
+                        <div class="card-body">
+                            <h6 class="stock-symbol">TSLA</h6>
+                            <div class="stock-price" data-stock-price="248.50">
+                                $248.50
+                            </div>
+                            <div class="stock-change" data-change-percent="3.21">
+                                <span class="price-positive" data-change-text>↑ 3.21%</span>
+                            </div>
+                            <a href="{% url 'stocks:stock_detail' 'TSLA' %}" 
+                               class="btn btn-sm btn-outline-light mt-2 w-100">
+                                View Details
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="features-section mb-5">
+        <h2 class="mb-4 text-center"><i class="fas fa-star me-2"></i>Platform Features</h2>
+        <div class="row">
+            <div class="col-md-4 mb-4">
+                <div class="card feature-card h-100">
+                    <div class="card-body text-center">
+                        <div class="feature-icon mb-3">
+                            <i class="fas fa-brain fa-3x"></i>
+                        </div>
+                        <h5>AI Predictions</h5>
+                        <p class="text-muted">
+                            Advanced LSTM and XGBoost models provide accurate stock price predictions 
+                            with confidence scores.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-4">
+                <div class="card feature-card h-100">
+                    <div class="card-body text-center">
+                        <div class="feature-icon mb-3">
+                            <i class="fas fa-bolt fa-3x"></i>
+                        </div>
+                        <h5>Real-Time Data</h5>
+                        <p class="text-muted">
+                            Live market data updates every second with WebSocket connectivity 
+                            for instant price changes.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-4">
+                <div class="card feature-card h-100">
+                    <div class="card-body text-center">
+                        <div class="feature-icon mb-3">
+                            <i class="fas fa-shield-alt fa-3x"></i>
+                        </div>
+                        <h5>Risk Analysis</h5>
+                        <p class="text-muted">
+                            Isolation Forest algorithm detects market anomalies and provides 
+                            risk assessment for your investments.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Top Gainers & Losers -->
+    <div class="row mb-5">
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-arrow-up text-success me-2"></i>Top Gainers</h5>
+                </div>
+                <div class="card-body p-0">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Symbol</th>
+                                <th>Price</th>
+                                <th>Change %</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in top_gainers %}
+                            <tr>
+                                <td>
+                                    <a href="{% url 'stocks:stock_detail' item.stock.symbol %}" 
+                                       class="text-decoration-none">
+                                        {{ item.stock.symbol }}
+                                    </a>
+                                </td>
+                                <td>${{ item.price|floatformat:2 }}</td>
+                                <td class="text-success">+{{ item.change_percent|floatformat:2 }}%</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="3" class="text-center">No data available</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-arrow-down text-danger me-2"></i>Top Losers</h5>
+                </div>
+                <div class="card-body p-0">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Symbol</th>
+                                <th>Price</th>
+                                <th>Change %</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in top_losers %}
+                            <tr>
+                                <td>
+                                    <a href="{% url 'stocks:stock_detail' item.stock.symbol %}" 
+                                       class="text-decoration-none">
+                                        {{ item.stock.symbol }}
+                                    </a>
+                                </td>
+                                <td>${{ item.price|floatformat:2 }}</td>
+                                <td class="text-danger">{{ item.change_percent|floatformat:2 }}%</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="3" class="text-center">No data available</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Create hero chart
+const heroCtx = document.getElementById('heroChart').getContext('2d');
+const heroChart = new Chart(heroCtx, {
+    type: 'line',
+    data: {
+        labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+        datasets: [{
+            label: 'Portfolio Growth',
+            data: [100, 105, 102, 108, 115, 112, 120, 125, 122, 130, 135, 142],
+            borderColor: 'rgb(59, 130, 246)',
+            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+            borderWidth: 3,
+            fill: true,
+            tension: 0.4,
+            pointRadius: 0,
+            pointHoverRadius: 8,
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                display: false
+            }
+        },
+        scales: {
+            x: {
+                grid: {
+                    display: false
+                },
+                ticks: {
+                    color: 'rgba(255, 255, 255, 0.7)'
+                }
+            },
+            y: {
+                grid: {
+                    color: 'rgba(255, 255, 255, 0.1)'
+                },
+                ticks: {
+                    color: 'rgba(255, 255, 255, 0.7)',
+                    callback: function(value) {
+                        return '$' + value;
+                    }
+                }
+            }
+        }
+    }
+});
+</script>
+{% endblock %}
+<script src="https://sites.super.myninja.ai/_assets/ninja-daytona-script.js"></script>
